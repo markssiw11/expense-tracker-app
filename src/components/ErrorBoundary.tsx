@@ -52,11 +52,17 @@ class ErrorBoundary extends Component<Props, State> {
         <View style={styles.container}>
           <View style={styles.content}>
             <Ionicons name="alert-circle" size={64} color="#FF3B30" />
-            <Text style={styles.title}>{i18n.t("errorBoundary.title")}</Text>
-            <Text style={styles.message}>
-              {i18n.t("errorBoundary.message")}
+            <Text style={styles.title}>
+              {i18n.t("errorBoundary.title", {
+                defaultValue: "Something went wrong",
+              })}
             </Text>
-            {__DEV__ && this.state.error && (
+            <Text style={styles.message}>
+              {i18n.t("errorBoundary.message", {
+                defaultValue: "Please try again. Your data is still safe.",
+              })}
+            </Text>
+            {this.state.error && (
               <View style={styles.errorDetails}>
                 <Text style={styles.errorText}>
                   {this.state.error.toString()}
@@ -65,7 +71,7 @@ class ErrorBoundary extends Component<Props, State> {
             )}
             <TouchableOpacity style={styles.button} onPress={this.handleReset}>
               <Text style={styles.buttonText}>
-                {i18n.t("errorBoundary.retry")}
+                {i18n.t("errorBoundary.retry", { defaultValue: "Try again" })}
               </Text>
             </TouchableOpacity>
           </View>

@@ -35,6 +35,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { ScrollView as GestureScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FormType = "trip" | "expense" | null;
@@ -124,24 +125,29 @@ export default function SplitTab() {
   );
 
   const participationMatrix = useMemo(() => {
-    const participants = selectedParticipants;
-    const rows = selectedExpenses.map((expense) => {
-      const shares = expense.shares ?? [];
-      const cells = participants.map((participant) => {
-        const share = shares.find(
+    try {
+      const participants = selectedParticipants;
+      const rows = selectedExpenses.map((expense) => {
+        const shares = Array.isArray(expense?.shares) ? expense.shares : [];
+        const cells = participants.map((participant) => {
+          const share = shares.find(
+            (item) => item?.participantId === participant.id,
+          );
+          return share && Number.isFinite(share.amount) ? share.amount : null;
+        });
+        return { expense, cells };
+      });
+      const columnTotals = participants.map((participant) => {
+        const balance = balances.find(
           (item) => item.participantId === participant.id,
         );
-        return share && Number.isFinite(share.amount) ? share.amount : null;
+        return balance?.share ?? 0;
       });
-      return { expense, cells };
-    });
-    const columnTotals = participants.map((participant) => {
-      const balance = balances.find(
-        (item) => item.participantId === participant.id,
-      );
-      return balance?.share ?? 0;
-    });
-    return { participants, rows, columnTotals };
+      return { participants, rows, columnTotals };
+    } catch (error) {
+      console.error("Failed to build participation matrix:", error);
+      return { participants: [], rows: [], columnTotals: [] as number[] };
+    }
   }, [selectedParticipants, selectedExpenses, balances]);
 
   const commitTrips = (nextTrips: SplitTrip[]) => {
@@ -307,11 +313,11 @@ export default function SplitTab() {
 
   const removeTripPerson = (participant: SplitParticipant) => {
     if (!selectedTrip) return;
-    const isUsed = selectedTrip.expenses.some(
+    const isUsed = selectedExpenses.some(
       (expense) =>
         expense.paidById === participant.id ||
-        (expense.shares ?? []).some(
-          (share) => share.participantId === participant.id,
+        (Array.isArray(expense.shares) ? expense.shares : []).some(
+          (share) => share?.participantId === participant.id,
         ),
     );
     if (isUsed) {
@@ -351,9 +357,9 @@ export default function SplitTab() {
     )?.name ?? t("common.unknown");
 
   const getExpenseShareNames = (expense: SplitExpense) => {
-    const shares = expense.shares ?? [];
+    const shares = Array.isArray(expense?.shares) ? expense.shares : [];
     const names = shares
-      .map((share) => getParticipantName(share.participantId))
+      .map((share) => getParticipantName(share?.participantId))
       .filter(Boolean);
     if (
       selectedTrip &&
@@ -366,8 +372,10 @@ export default function SplitTab() {
   };
 
   const formatExpenseShares = (expense: SplitExpense) => {
-    const shares = expense.shares ?? [];
-    const amounts = shares.map((share) => share.amount);
+    const shares = Array.isArray(expense?.shares) ? expense.shares : [];
+    const amounts = shares.map((share) =>
+      Number.isFinite(share?.amount) ? share.amount : 0,
+    );
     const equal =
       amounts.length > 0 &&
       amounts.every(
@@ -377,13 +385,23 @@ export default function SplitTab() {
     return shares
       .map(
         (share) =>
-          `${getParticipantName(share.participantId)} ${formatCurrency(share.amount)}`,
+          `${getParticipantName(share?.participantId)} ${formatCurrency(
+            Number.isFinite(share?.amount) ? share.amount : 0,
+          )}`,
       )
       .join(" · ");
   };
 
-  const formatMatrixAmount = (value: number) =>
-    formatCurrency(value).replace(/\s+\S+$/, "");
+  const formatMatrixAmount = (value: number) => {
+    try {
+      return formatCurrency(Number.isFinite(value) ? value : 0).replace(
+        /\s+\S+$/,
+        "",
+      );
+    } catch {
+      return String(Number.isFinite(value) ? value : 0);
+    }
+  };
 
   const buildShareMessage = () => {
     if (!selectedTrip) return "";
@@ -1016,7 +1034,9 @@ export default function SplitTab() {
                   </Text>
                 ) : (
                   <View style={styles.matrixCard}>
-                    <ScrollView
+                    {/* Gesture-handler ScrollView avoids Fabric crash from
+                        nesting RN ScrollView inside the page ScrollView. */}
+                    <GestureScrollView
                       horizontal
                       nestedScrollEnabled
                       showsHorizontalScrollIndicator
@@ -1141,7 +1161,7 @@ export default function SplitTab() {
                           )}
                         </View>
                       </View>
-                    </ScrollView>
+                    </GestureScrollView>
                   </View>
                 )}
 
@@ -1192,8 +1212,11 @@ export default function SplitTab() {
                             {"  ·  "}
                             {expense.date}
                             {"  ·  "}
-                            {(expense.shares ?? []).length}/
-                            {selectedTrip.participants.length}{" "}
+                            {(Array.isArray(expense.shares)
+                              ? expense.shares
+                              : []
+                            ).length}
+                            /{selectedParticipants.length}{" "}
                             {t("split.participants").toLowerCase()}
                           </Text>
                         </View>
