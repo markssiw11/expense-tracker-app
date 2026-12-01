@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { normalizeFamilyMembers } from "../../services/storage/normalizeStoredData";
 
 const STORAGE_KEY = "@family_members";
 
@@ -34,8 +35,18 @@ const initialState: FamilyState = {
 export const loadFamilyMembers = createAsyncThunk(
   "family/loadMembers",
   async () => {
-    const data = await AsyncStorage.getItem(STORAGE_KEY);
-    return data ? JSON.parse(data) : DEFAULT_MEMBERS;
+    try {
+      const data = await AsyncStorage.getItem(STORAGE_KEY);
+      if (!data) return DEFAULT_MEMBERS;
+      const parsed: unknown = JSON.parse(data);
+      const members = normalizeFamilyMembers(parsed, DEFAULT_MEMBERS);
+      if (JSON.stringify(parsed) !== JSON.stringify(members)) {
+        await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+      }
+      return members;
+    } catch {
+      return DEFAULT_MEMBERS;
+    }
   },
 );
 

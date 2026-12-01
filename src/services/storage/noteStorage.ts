@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Note } from "../../types";
+import { normalizeNotes } from "./normalizeStoredData";
 
 const STORAGE_KEY = "@expense_tracker:notes";
 
@@ -18,7 +19,7 @@ class NoteStorageService {
   }
 
   /**
-   * Load notes from AsyncStorage
+   * Load notes from AsyncStorage and migrate legacy / partial records.
    */
   async loadNotes(): Promise<Note[]> {
     try {
@@ -26,18 +27,24 @@ class NoteStorageService {
       if (jsonValue === null) {
         return [];
       }
-      const notes = JSON.parse(jsonValue);
 
-      // Validate data structure
-      if (!Array.isArray(notes)) {
-        console.warn("Invalid notes data structure, returning empty array");
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonValue);
+      } catch {
+        console.warn("Corrupted notes JSON, resetting to empty list");
+        await AsyncStorage.removeItem(STORAGE_KEY);
         return [];
       }
 
+      const notes = normalizeNotes(parsed);
+      if (JSON.stringify(parsed) !== JSON.stringify(notes)) {
+        await this.saveNotes(notes);
+      }
       return notes;
     } catch (error) {
       console.error("Error loading notes:", error);
-      throw new Error("Failed to load notes");
+      return [];
     }
   }
 
@@ -109,17 +116,22 @@ class NoteStorageService {
       const lowerQuery = query.toLowerCase();
 
       return notes.filter((note) => {
-        const titleMatch = note.title.toLowerCase().includes(lowerQuery);
-        const contentMatch = note.content.toLowerCase().includes(lowerQuery);
+        const titleMatch = (note.title ?? "")
+          .toLowerCase()
+          .includes(lowerQuery);
+        const contentMatch = (note.content ?? "")
+          .toLowerCase()
+          .includes(lowerQuery);
         const tagsMatch =
-          note.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery)) ||
-          false;
+          note.tags?.some((tag) =>
+            (tag ?? "").toLowerCase().includes(lowerQuery),
+          ) || false;
 
         return titleMatch || contentMatch || tagsMatch;
       });
     } catch (error) {
       console.error("Error searching notes:", error);
-      throw new Error("Failed to search notes");
+      return [];
     }
   }
 }

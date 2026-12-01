@@ -17,10 +17,14 @@ export const filterNotesByQuery = (notes: Note[], query: string): Note[] => {
   const lowerQuery = query.toLowerCase();
 
   return notes.filter((note) => {
-    const titleMatch = note.title.toLowerCase().includes(lowerQuery);
-    const contentMatch = note.content.toLowerCase().includes(lowerQuery);
+    const titleMatch = (note.title ?? "").toLowerCase().includes(lowerQuery);
+    const contentMatch = (note.content ?? "")
+      .toLowerCase()
+      .includes(lowerQuery);
     const tagsMatch =
-      note.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery)) || false;
+      note.tags?.some((tag) =>
+        (tag ?? "").toLowerCase().includes(lowerQuery),
+      ) || false;
 
     return titleMatch || contentMatch || tagsMatch;
   });
@@ -74,21 +78,35 @@ export const sortNotes = (notes: Note[], sortBy: NoteSortBy): Note[] => {
   switch (sortBy) {
     case "date":
       return sortedNotes.sort((a, b) => {
-        const dateA = parseISO(a.date);
-        const dateB = parseISO(b.date);
-        return compareDesc(dateA, dateB); // Most recent first
+        try {
+          const dateA = parseISO(a.date ?? "");
+          const dateB = parseISO(b.date ?? "");
+          if (Number.isNaN(dateA.getTime()) || Number.isNaN(dateB.getTime())) {
+            return (b.date ?? "").localeCompare(a.date ?? "");
+          }
+          return compareDesc(dateA, dateB); // Most recent first
+        } catch {
+          return 0;
+        }
       });
 
     case "title":
       return sortedNotes.sort((a, b) => {
-        return a.title.localeCompare(b.title, "vi");
+        return (a.title ?? "").localeCompare(b.title ?? "", "vi");
       });
 
     case "updatedAt":
       return sortedNotes.sort((a, b) => {
-        const dateA = parseISO(a.updatedAt);
-        const dateB = parseISO(b.updatedAt);
-        return compareDesc(dateA, dateB); // Most recent first
+        try {
+          const dateA = parseISO(a.updatedAt ?? "");
+          const dateB = parseISO(b.updatedAt ?? "");
+          if (Number.isNaN(dateA.getTime()) || Number.isNaN(dateB.getTime())) {
+            return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+          }
+          return compareDesc(dateA, dateB); // Most recent first
+        } catch {
+          return 0;
+        }
       });
 
     default:

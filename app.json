@@ -2,7 +2,7 @@
   "expo": {
     "name": "FamFinance Family Budget",
     "slug": "ExpenseTrackerApp",
-    "version": "1.0.14",
+    "version": "1.0.15",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -13,7 +13,7 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "buildNumber": "14",
+      "buildNumber": "15",
       "bundleIdentifier": "com.family.expensetracker",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
@@ -36,7 +36,7 @@
     },
     "android": {
       "package": "com.family.expensetracker",
-      "versionCode": 14,
+      "versionCode": 15,
       "adaptiveIcon": {
         "backgroundColor": "#174A40",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

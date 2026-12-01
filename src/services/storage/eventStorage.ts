@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import i18n from "../../i18n";
 import { Event } from "../../types/event.types";
+import { normalizeEvents } from "./normalizeStoredData";
 
 const STORAGE_KEY = "@expense_tracker:events";
 const MAX_RETRY_ATTEMPTS = 3;
@@ -39,42 +40,10 @@ class EventStorageService {
   }
 
   /**
-   * Validate event object structure
-   */
-  private isValidEvent(event: any): event is Event {
-    return (
-      event &&
-      typeof event === "object" &&
-      typeof event.id === "string" &&
-      typeof event.title === "string" &&
-      typeof event.date === "string" &&
-      typeof event.time === "string" &&
-      typeof event.category === "string" &&
-      typeof event.reminderEnabled === "boolean" &&
-      typeof event.reminderMinutes === "number" &&
-      typeof event.createdAt === "string" &&
-      typeof event.updatedAt === "string"
-    );
-  }
-
-  /**
-   * Sanitize and validate events array
+   * Sanitize and migrate events array from older app versions.
    */
   private sanitizeEvents(data: any): Event[] {
-    if (!Array.isArray(data)) {
-      console.warn("Invalid events data structure, expected array");
-      return [];
-    }
-
-    const validEvents = data.filter((event) => {
-      const isValid = this.isValidEvent(event);
-      if (!isValid) {
-        console.warn("Skipping invalid event:", event);
-      }
-      return isValid;
-    });
-
-    return validEvents;
+    return normalizeEvents(data);
   }
 
   /**
@@ -106,17 +75,22 @@ class EventStorageService {
 
         try {
           const parsedData = JSON.parse(jsonValue);
-          return this.sanitizeEvents(parsedData);
+          const events = this.sanitizeEvents(parsedData);
+          if (JSON.stringify(parsedData) !== JSON.stringify(events)) {
+            await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+          }
+          return events;
         } catch (parseError) {
           console.error("Error parsing events data:", parseError);
           // Corrupted data - backup and clear
           await this.backupCorruptedData(jsonValue);
+          await AsyncStorage.removeItem(STORAGE_KEY);
           return [];
         }
       });
     } catch (error) {
       console.error("Error loading events after retries:", error);
-      throw new Error(i18n.t("storageErrors.loadEvent"));
+      return [];
     }
   }
 

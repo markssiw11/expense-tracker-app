@@ -15,6 +15,7 @@ import ErrorBoundary from "@/src/components/ErrorBoundary";
 import { useCurrency } from "@/src/hooks/useCurrency";
 import { loadEvents, updateEvent } from "@/src/redux/reducers/eventSlice";
 import { loadExpenses } from "@/src/redux/reducers/expenseSlice";
+import { loadFamilyMembers } from "@/src/redux/reducers/familySlice";
 import { loadIncomes } from "@/src/redux/reducers/incomeSlice";
 import { loadNotes } from "@/src/redux/reducers/noteSlice";
 import {
@@ -76,6 +77,12 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
         await dispatch(loadNotes()).unwrap();
       } catch (error) {
         console.error("Failed to load notes:", error);
+      }
+
+      try {
+        await dispatch(loadFamilyMembers()).unwrap();
+      } catch (error) {
+        console.error("Failed to load family members:", error);
       }
     };
 

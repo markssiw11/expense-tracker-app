@@ -3,9 +3,49 @@ import {
   buildPersonalSplitExpenses,
   calculateSplitBalances,
   createEqualShares,
+  normalizeSplitTrips,
 } from "./splitExpenseService";
 
 describe("split expense calculations", () => {
+  it("migrates legacy trips missing shares and optional fields", () => {
+    const trips = normalizeSplitTrips([
+      {
+        id: "legacy-1",
+        name: "Old trip",
+        participants: [
+          { id: "a", name: "Alex" },
+          { id: "b", name: "Blair" },
+        ],
+        expenses: [
+          {
+            id: "meal-1",
+            title: "Dinner",
+            amount: "40",
+            paidById: "a",
+            date: "2026-10-19",
+          },
+        ],
+      },
+      {
+        id: "broken",
+        name: 123,
+        participants: null,
+        expenses: null,
+      },
+      null,
+    ]);
+
+    expect(trips).toHaveLength(2);
+    expect(trips[0].includeInPersonalExpenses).toBe(false);
+    expect(trips[0].expenses[0].amount).toBe(40);
+    expect(trips[0].expenses[0].shares).toEqual([
+      { participantId: "a", amount: 20 },
+      { participantId: "b", amount: 20 },
+    ]);
+    expect(trips[1].participants).toEqual([]);
+    expect(trips[1].expenses).toEqual([]);
+  });
+
   it("creates personal expenses from the selected participant's shares", () => {
     const expenses = buildPersonalSplitExpenses([
       {

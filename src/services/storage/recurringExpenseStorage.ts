@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RecurringExpense } from "../../types/recurringExpense.types";
+import { normalizeRecurringExpenses } from "./normalizeStoredData";
 
 const STORAGE_KEY = "@recurring_expenses";
 
@@ -17,17 +18,24 @@ class RecurringExpenseStorageService {
     try {
       const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
       if (jsonValue === null) return [];
-      const rules = JSON.parse(jsonValue);
-      if (!Array.isArray(rules)) {
-        console.warn(
-          "Invalid recurring expenses data structure, returning empty array"
-        );
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonValue);
+      } catch {
+        console.warn("Corrupted recurring expenses JSON, resetting");
+        await AsyncStorage.removeItem(STORAGE_KEY);
         return [];
+      }
+
+      const rules = normalizeRecurringExpenses(parsed);
+      if (JSON.stringify(parsed) !== JSON.stringify(rules)) {
+        await this.saveRules(rules);
       }
       return rules;
     } catch (error) {
       console.error("Error loading recurring expenses:", error);
-      throw new Error("Failed to load recurring expenses");
+      return [];
     }
   }
 
@@ -39,7 +47,7 @@ class RecurringExpenseStorageService {
 
   async updateRule(
     id: string,
-    data: Partial<RecurringExpense>
+    data: Partial<RecurringExpense>,
   ): Promise<void> {
     const rules = await this.loadRules();
     const index = rules.findIndex((r) => r.id === id);

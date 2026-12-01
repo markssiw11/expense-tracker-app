@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Expense } from "../../types";
+import { normalizeExpenses } from "./normalizeStoredData";
 
 const STORAGE_KEY = "@expense_tracker:expenses";
 
@@ -18,7 +19,7 @@ class ExpenseStorageService {
   }
 
   /**
-   * Load expenses from AsyncStorage
+   * Load expenses from AsyncStorage and migrate legacy / partial records.
    */
   async loadExpenses(): Promise<Expense[]> {
     try {
@@ -26,18 +27,25 @@ class ExpenseStorageService {
       if (jsonValue === null) {
         return [];
       }
-      const expenses = JSON.parse(jsonValue);
 
-      // Validate data structure
-      if (!Array.isArray(expenses)) {
-        console.warn("Invalid expenses data structure, returning empty array");
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonValue);
+      } catch {
+        console.warn("Corrupted expenses JSON, resetting to empty list");
+        await AsyncStorage.removeItem(STORAGE_KEY);
         return [];
       }
 
+      const expenses = normalizeExpenses(parsed);
+      // Persist migrated shape so later launches don't keep repairing.
+      if (JSON.stringify(parsed) !== JSON.stringify(expenses)) {
+        await this.saveExpenses(expenses);
+      }
       return expenses;
     } catch (error) {
       console.error("Error loading expenses:", error);
-      throw new Error("Failed to load expenses");
+      return [];
     }
   }
 
@@ -60,7 +68,7 @@ class ExpenseStorageService {
    */
   async updateExpense(
     id: string,
-    updatedExpense: Partial<Expense>
+    updatedExpense: Partial<Expense>,
   ): Promise<void> {
     try {
       const expenses = await this.loadExpenses();

@@ -81,9 +81,9 @@ export const EventList: React.FC<EventListProps> = ({
   const sections = useMemo<EventSection[]>(() => {
     // Sort events by date and time
     const sortedEvents = [...events].sort((a, b) => {
-      const dateCompare = a.date.localeCompare(b.date);
+      const dateCompare = (a.date ?? "").localeCompare(b.date ?? "");
       if (dateCompare !== 0) return dateCompare;
-      return a.time.localeCompare(b.time);
+      return (a.time ?? "").localeCompare(b.time ?? "");
     });
 
     // Group by date

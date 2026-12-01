@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Income } from "../../types/income.types";
+import { normalizeIncomes } from "./normalizeStoredData";
 
 const STORAGE_KEY = "@expense_tracker:incomes";
 
@@ -17,15 +18,24 @@ class IncomeStorageService {
     try {
       const jsonValue = await AsyncStorage.getItem(STORAGE_KEY);
       if (jsonValue === null) return [];
-      const incomes = JSON.parse(jsonValue);
-      if (!Array.isArray(incomes)) {
-        console.warn("Invalid incomes data structure, returning empty array");
+
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(jsonValue);
+      } catch {
+        console.warn("Corrupted incomes JSON, resetting to empty list");
+        await AsyncStorage.removeItem(STORAGE_KEY);
         return [];
+      }
+
+      const incomes = normalizeIncomes(parsed);
+      if (JSON.stringify(parsed) !== JSON.stringify(incomes)) {
+        await this.saveIncomes(incomes);
       }
       return incomes;
     } catch (error) {
       console.error("Error loading incomes:", error);
-      throw new Error("Failed to load incomes");
+      return [];
     }
   }
 

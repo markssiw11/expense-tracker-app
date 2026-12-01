@@ -34,8 +34,14 @@ export const filterExpensesByMonth = (
     const end = endOfMonth(date);
 
     return expenses.filter((expense) => {
-      const expenseDate = parseISO(expense.date);
-      return isWithinInterval(expenseDate, { start, end });
+      try {
+        if (!expense?.date) return false;
+        const expenseDate = parseISO(expense.date);
+        if (Number.isNaN(expenseDate.getTime())) return false;
+        return isWithinInterval(expenseDate, { start, end });
+      } catch {
+        return false;
+      }
     });
   } catch (error) {
     console.error("Error filtering expenses by month:", error);

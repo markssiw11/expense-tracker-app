@@ -39,6 +39,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type FormType = "trip" | "expense" | null;
 
+const EMPTY_PARTICIPANTS: SplitParticipant[] = [];
+const EMPTY_EXPENSES: SplitExpense[] = [];
+
 function makeId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -83,7 +86,11 @@ export default function SplitTab() {
           setTrips(storedTrips);
           void dispatch(
             syncSplitExpenses(buildPersonalSplitExpenses(storedTrips)),
-          );
+          )
+            .unwrap()
+            .catch(() => {
+              // Keep split usable even if personal-expense sync fails.
+            });
           setSelectedTripId((currentId) =>
             storedTrips.some((trip) => trip.id === currentId)
               ? currentId
@@ -104,34 +111,27 @@ export default function SplitTab() {
   );
 
   const selectedTrip = trips.find((trip) => trip.id === selectedTripId) ?? null;
-  const totalSpent =
-    selectedTrip?.expenses.reduce(
-      (total, expense) => total + expense.amount,
-      0,
-    ) ?? 0;
+  const selectedParticipants = selectedTrip?.participants ?? EMPTY_PARTICIPANTS;
+  const selectedExpenses = selectedTrip?.expenses ?? EMPTY_EXPENSES;
+  const totalSpent = selectedExpenses.reduce(
+    (total, expense) =>
+      total + (Number.isFinite(expense.amount) ? expense.amount : 0),
+    0,
+  );
   const balances = useMemo(
-    () =>
-      selectedTrip
-        ? calculateSplitBalances(
-            selectedTrip.participants,
-            selectedTrip.expenses,
-          )
-        : [],
-    [selectedTrip],
+    () => calculateSplitBalances(selectedParticipants, selectedExpenses),
+    [selectedParticipants, selectedExpenses],
   );
 
   const participationMatrix = useMemo(() => {
-    if (!selectedTrip) {
-      return { participants: [], rows: [], columnTotals: [] as number[] };
-    }
-    const participants = selectedTrip.participants;
-    const rows = selectedTrip.expenses.map((expense) => {
+    const participants = selectedParticipants;
+    const rows = selectedExpenses.map((expense) => {
       const shares = expense.shares ?? [];
       const cells = participants.map((participant) => {
         const share = shares.find(
           (item) => item.participantId === participant.id,
         );
-        return share ? share.amount : null;
+        return share && Number.isFinite(share.amount) ? share.amount : null;
       });
       return { expense, cells };
     });
@@ -142,7 +142,7 @@ export default function SplitTab() {
       return balance?.share ?? 0;
     });
     return { participants, rows, columnTotals };
-  }, [selectedTrip, balances]);
+  }, [selectedParticipants, selectedExpenses, balances]);
 
   const commitTrips = (nextTrips: SplitTrip[]) => {
     setTrips(nextTrips);
@@ -171,8 +171,8 @@ export default function SplitTab() {
   };
 
   const openExpenseForm = () => {
-    if (!selectedTrip || selectedTrip.participants.length === 0) return;
-    const ids = selectedTrip.participants.map((participant) => participant.id);
+    if (!selectedTrip || selectedParticipants.length === 0) return;
+    const ids = selectedParticipants.map((participant) => participant.id);
     setExpenseTitle("");
     setExpenseAmount("");
     setPayerId(ids[0]);
@@ -346,7 +346,7 @@ export default function SplitTab() {
   };
 
   const getParticipantName = (participantId: string) =>
-    selectedTrip?.participants.find(
+    selectedParticipants.find(
       (participant) => participant.id === participantId,
     )?.name ?? t("common.unknown");
 
@@ -358,7 +358,7 @@ export default function SplitTab() {
     if (
       selectedTrip &&
       names.length > 0 &&
-      names.length === selectedTrip.participants.length
+      names.length === selectedParticipants.length
     ) {
       return t("split.everyone");
     }
@@ -387,7 +387,7 @@ export default function SplitTab() {
 
   const buildShareMessage = () => {
     if (!selectedTrip) return "";
-    const expenseLines = selectedTrip.expenses.map((expense) => {
+    const expenseLines = selectedExpenses.map((expense) => {
       const shared = formatExpenseShares(expense);
       return `- ${expense.title} (${expense.date}) - ${formatCurrency(expense.amount)} · ${getParticipantName(expense.paidById)} · ${t("split.sharedBy")}: ${shared}`;
     });

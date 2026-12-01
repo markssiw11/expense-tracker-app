@@ -109,7 +109,9 @@ export default function ExpensesTab() {
       });
     }
 
-    return [...filtered].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return [...filtered].sort((a, b) =>
+      (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
+    );
   }, [expenses, selectedMonth, filters, spenderFilter, searchQuery]);
 
   const totalAmount = useMemo(() => {

@@ -234,8 +234,10 @@ export const selectTodayEvents = createSelector(
   (events) => {
     const today = new Date().toISOString().split("T")[0];
     return events
-      .filter((event: Event) => event.date === today)
-      .sort((a: Event, b: Event) => a.time.localeCompare(b.time));
+      .filter((event: Event) => event?.date === today)
+      .sort((a: Event, b: Event) =>
+        (a.time ?? "").localeCompare(b.time ?? ""),
+      );
   },
 );
 
@@ -244,11 +246,11 @@ export const selectUpcomingEvents = createSelector(
   (events) => {
     const today = new Date().toISOString().split("T")[0];
     return events
-      .filter((event: Event) => event.date >= today)
+      .filter((event: Event) => (event?.date ?? "") >= today)
       .sort((a: Event, b: Event) => {
-        const dateCompare = a.date.localeCompare(b.date);
+        const dateCompare = (a.date ?? "").localeCompare(b.date ?? "");
         if (dateCompare !== 0) return dateCompare;
-        return a.time.localeCompare(b.time);
+        return (a.time ?? "").localeCompare(b.time ?? "");
       });
   },
 );
