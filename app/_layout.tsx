@@ -6,8 +6,10 @@ import {
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Provider } from "react-redux";
+import { StyleSheet } from "react-native";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import AuthenticationProvider from "@/src/components/AuthenticationProvider";
@@ -136,6 +138,7 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
+    <GestureHandlerRootView style={styles.root}>
     <Provider store={store}>
       <ErrorBoundary>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
@@ -230,5 +233,10 @@ export default function RootLayout() {
       </ThemeProvider>
       </ErrorBoundary>
     </Provider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});
