@@ -117,7 +117,12 @@
     "noExpenses": "No expenses recorded",
     "noParticipants": "No participants",
     "shareFailed": "Could not open the share sheet. Please try again.",
-    "saveFailed": "Could not save changes. Please try again."
+    "saveFailed": "Could not save changes. Please try again.",
+    "participation": "Split matrix",
+    "participationHint": "Swipe sideways to compare expenses × people",
+    "joinedCount": "{{count}} expenses",
+    "noJoinedExpenses": "Not on any expense yet",
+    "everyone": "Everyone"
   },
   "randomPicker": {
     "title": "Random picker",
@@ -389,7 +394,6 @@
     "feedbackDesc": "Share ideas or report a problem",
     "feedbackDisclosure": "This opens your email app with a draft addressed to {{email}}. Nothing is sent automatically and no app data is attached. If you send the email, the recipient will receive your email address and message.",
     "feedbackContinue": "Continue to Email",
-    "feedbackSubject": "FamFinance Feedback",
     "feedbackEmailBody": "Hello FamFinance team,\n\nI'd like to share feedback:\n\n",
     "feedbackEmailUnavailableTitle": "Email app unavailable",
     "feedbackEmailUnavailable": "Couldn't open an email app. You can email {{email}} directly."

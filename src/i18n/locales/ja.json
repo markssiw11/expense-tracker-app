@@ -117,7 +117,12 @@
     "noExpenses": "費用はまだありません",
     "noParticipants": "参加者はいません",
     "shareFailed": "共有シートを開けませんでした。もう一度お試しください。",
-    "saveFailed": "変更を保存できませんでした。"
+    "saveFailed": "変更を保存できませんでした。",
+    "participation": "分担表",
+    "participationHint": "横スクロールで費用×参加者を確認",
+    "joinedCount": "{{count}}件",
+    "noJoinedExpenses": "まだ参加した費用はありません",
+    "everyone": "全員"
   },
   "randomPicker": {
     "title": "ランダム抽選",
@@ -360,7 +365,7 @@
     "sendFeedback": "フィードバックを送る",
     "sendFeedbackDesc": "機能の提案や不具合の報告",
     "support": "サポート",
-    "feedbackSubject": "FamFinance フィードバック",
+    "feedbackSubject": "FamFinanceへのフィードバック",
     "feedbackBody": "FamFinance チーム様\n\nご意見 / 機能のご提案:\n\n\n---\nアプリバージョン: {{version}}\nプラットフォーム: {{platform}}",
     "actionFailed": "開けませんでした。後でもう一度お試しください。",
     "title": "設定",
@@ -387,7 +392,6 @@
     "feedbackDesc": "アイデアの共有や問題の報告",
     "feedbackDisclosure": "メールアプリで {{email}} 宛ての下書きを開きます。メールは自動送信されず、アプリのデータも添付されません。送信すると、受信者にあなたのメールアドレスとメッセージが届きます。",
     "feedbackContinue": "メールを開く",
-    "feedbackSubject": "FamFinanceへのフィードバック",
     "feedbackEmailBody": "FamFinanceチームへ\n\nフィードバックをお送りします:\n\n",
     "feedbackEmailUnavailableTitle": "メールアプリを開けません",
     "feedbackEmailUnavailable": "メールアプリを開けませんでした。{{email}} へ直接メールを送信できます。"

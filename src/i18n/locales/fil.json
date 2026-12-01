@@ -117,7 +117,12 @@
     "noExpenses": "Wala pang naitalang gastos",
     "noParticipants": "Walang kasama",
     "shareFailed": "Hindi mabuksan ang menu ng pagbabahagi. Subukan muli.",
-    "saveFailed": "Hindi na-save ang mga pagbabago. Subukan muli."
+    "saveFailed": "Hindi na-save ang mga pagbabago. Subukan muli.",
+    "participation": "Split matrix",
+    "participationHint": "Mag-swipe pahorizontal para ikumpara ang gastos × tao",
+    "joinedCount": "{{count}} gastos",
+    "noJoinedExpenses": "Wala pang sinasalihang gastos",
+    "everyone": "Lahat"
   },
   "randomPicker": {
     "title": "Random na Pumili",

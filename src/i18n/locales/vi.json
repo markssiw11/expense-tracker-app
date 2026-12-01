@@ -117,7 +117,12 @@
     "noExpenses": "Chưa có khoản chi nào",
     "noParticipants": "Chưa có thành viên",
     "shareFailed": "Không thể mở bảng chia sẻ. Vui lòng thử lại.",
-    "saveFailed": "Không thể lưu thay đổi. Vui lòng thử lại."
+    "saveFailed": "Không thể lưu thay đổi. Vui lòng thử lại.",
+    "participation": "Bảng chia khoản",
+    "participationHint": "Vuốt ngang để đối chiếu khoản chi × thành viên",
+    "joinedCount": "{{count}} khoản",
+    "noJoinedExpenses": "Chưa tham gia khoản nào",
+    "everyone": "Tất cả thành viên"
   },
   "randomPicker": {
     "title": "Bốc thăm ngẫu nhiên",
@@ -389,7 +394,6 @@
     "feedbackDesc": "Chia sẻ ý tưởng hoặc báo lỗi",
     "feedbackDisclosure": "Ứng dụng email sẽ mở một thư nháp gửi tới {{email}}. Thư không được gửi tự động và không đính kèm dữ liệu ứng dụng. Nếu bạn gửi thư, người nhận sẽ thấy địa chỉ email và nội dung bạn viết.",
     "feedbackContinue": "Mở email",
-    "feedbackSubject": "Góp ý FamFinance",
     "feedbackEmailBody": "Xin chào đội ngũ FamFinance,\n\nTôi muốn gửi góp ý:\n\n",
     "feedbackEmailUnavailableTitle": "Không mở được ứng dụng email",
     "feedbackEmailUnavailable": "Không mở được ứng dụng email. Bạn có thể gửi thư trực tiếp tới {{email}}."

@@ -117,7 +117,12 @@
     "noExpenses": "Belum ada pengeluaran",
     "noParticipants": "Belum ada peserta",
     "shareFailed": "Tidak dapat membuka menu berbagi. Silakan coba lagi.",
-    "saveFailed": "Tidak dapat menyimpan perubahan. Silakan coba lagi."
+    "saveFailed": "Tidak dapat menyimpan perubahan. Silakan coba lagi.",
+    "participation": "Tabel pembagian",
+    "participationHint": "Geser horizontal untuk bandingkan biaya × orang",
+    "joinedCount": "{{count}} biaya",
+    "noJoinedExpenses": "Belum ikut biaya apa pun",
+    "everyone": "Semua orang"
   },
   "randomPicker": {
     "title": "Pemilih Acak",

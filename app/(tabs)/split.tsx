@@ -323,12 +323,68 @@ export default function SplitTab() {
       (participant) => participant.id === participantId,
     )?.name ?? t("common.unknown");
 
+  const getExpenseShareNames = (expense: SplitExpense) => {
+    const names = expense.shares
+      .map((share) => getParticipantName(share.participantId))
+      .filter(Boolean);
+    if (
+      selectedTrip &&
+      names.length > 0 &&
+      names.length === selectedTrip.participants.length
+    ) {
+      return t("split.everyone");
+    }
+    return names.join(", ");
+  };
+
+  const formatExpenseShares = (expense: SplitExpense) => {
+    const amounts = expense.shares.map((share) => share.amount);
+    const equal =
+      amounts.length > 0 &&
+      amounts.every(
+        (amount) => Math.round(amount * 100) === Math.round(amounts[0] * 100),
+      );
+    if (equal) return getExpenseShareNames(expense);
+    return expense.shares
+      .map(
+        (share) =>
+          `${getParticipantName(share.participantId)} ${formatCurrency(share.amount)}`,
+      )
+      .join(" · ");
+  };
+
+  const formatMatrixAmount = (value: number) =>
+    formatCurrency(value).replace(/\s+\S+$/, "");
+
+  const participationMatrix = useMemo(() => {
+    if (!selectedTrip) {
+      return { participants: [], rows: [], columnTotals: [] as number[] };
+    }
+    const participants = selectedTrip.participants;
+    const rows = selectedTrip.expenses.map((expense) => {
+      const cells = participants.map((participant) => {
+        const share = expense.shares.find(
+          (item) => item.participantId === participant.id,
+        );
+        return share ? share.amount : null;
+      });
+      return { expense, cells };
+    });
+    const columnTotals = participants.map((participant) => {
+      const balance = balances.find(
+        (item) => item.participantId === participant.id,
+      );
+      return balance?.share ?? 0;
+    });
+    return { participants, rows, columnTotals };
+  }, [selectedTrip, balances]);
+
   const buildShareMessage = () => {
     if (!selectedTrip) return "";
-    const expenseLines = selectedTrip.expenses.map(
-      (expense) =>
-        `- ${expense.title} (${expense.date}) - ${formatCurrency(expense.amount)} · ${getParticipantName(expense.paidById)}`,
-    );
+    const expenseLines = selectedTrip.expenses.map((expense) => {
+      const shared = formatExpenseShares(expense);
+      return `- ${expense.title} (${expense.date}) - ${formatCurrency(expense.amount)} · ${getParticipantName(expense.paidById)} · ${t("split.sharedBy")}: ${shared}`;
+    });
     const settlementLines = balances.map((balance) => {
       const direction =
         balance.balance > 0.005
@@ -729,7 +785,8 @@ export default function SplitTab() {
                             <Text style={styles.overviewRecentMeta}>
                               {getParticipantName(expense.paidById)}
                               {"  ·  "}
-                              {expense.date}
+                              {t("split.sharedBy")}{" "}
+                              {getExpenseShareNames(expense)}
                             </Text>
                           </View>
                           <Text style={styles.overviewRecentAmount}>
@@ -933,6 +990,151 @@ export default function SplitTab() {
                   )}
                 </View>
 
+                <View style={styles.sectionHeader}>
+                  <Text style={styles.sectionTitle}>
+                    {t("split.participation")}
+                  </Text>
+                  <Text style={styles.participationHint}>
+                    {t("split.participationHint")}
+                  </Text>
+                </View>
+                {participationMatrix.participants.length === 0 ? (
+                  <Text style={[styles.mutedText, styles.matrixEmpty]}>
+                    {t("split.noParticipants")}
+                  </Text>
+                ) : participationMatrix.rows.length === 0 ? (
+                  <Text style={[styles.mutedText, styles.matrixEmpty]}>
+                    {t("split.noExpenses")}
+                  </Text>
+                ) : (
+                  <View style={styles.matrixCard}>
+                    <View style={styles.matrixTable}>
+                      <View style={styles.matrixFrozenCol}>
+                        <View style={[styles.matrixCell, styles.matrixHeaderCell]}>
+                          <Text style={styles.matrixHeaderLabel}>
+                            {t("split.expenses")}
+                          </Text>
+                        </View>
+                        {participationMatrix.rows.map(({ expense }) => (
+                          <View
+                            key={expense.id}
+                            style={[styles.matrixCell, styles.matrixLabelCell]}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={styles.matrixExpenseTitle}
+                            >
+                              {expense.title}
+                            </Text>
+                            <Text numberOfLines={1} style={styles.matrixExpenseMeta}>
+                              {formatCurrency(expense.amount)}
+                            </Text>
+                          </View>
+                        ))}
+                        <View
+                          style={[
+                            styles.matrixCell,
+                            styles.matrixLabelCell,
+                            styles.matrixTotalRow,
+                          ]}
+                        >
+                          <Text style={styles.matrixTotalLabel}>
+                            {t("split.owes")}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        bounces={false}
+                      >
+                        <View>
+                          <View style={styles.matrixRow}>
+                            {participationMatrix.participants.map(
+                              (participant) => (
+                                <View
+                                  key={participant.id}
+                                  style={[
+                                    styles.matrixCell,
+                                    styles.matrixPersonCell,
+                                    styles.matrixHeaderCell,
+                                  ]}
+                                >
+                                  <View style={styles.matrixPersonAvatar}>
+                                    <Text style={styles.matrixPersonAvatarText}>
+                                      {participant.name
+                                        .slice(0, 1)
+                                        .toUpperCase()}
+                                    </Text>
+                                  </View>
+                                  <Text
+                                    numberOfLines={1}
+                                    style={styles.matrixPersonName}
+                                  >
+                                    {participant.name}
+                                  </Text>
+                                </View>
+                              ),
+                            )}
+                          </View>
+
+                          {participationMatrix.rows.map(({ expense, cells }) => (
+                            <View key={expense.id} style={styles.matrixRow}>
+                              {cells.map((amount, index) => {
+                                const joined = amount !== null;
+                                return (
+                                  <View
+                                    key={`${expense.id}-${participationMatrix.participants[index].id}`}
+                                    style={[
+                                      styles.matrixCell,
+                                      styles.matrixPersonCell,
+                                      joined && styles.matrixJoinedCell,
+                                    ]}
+                                  >
+                                    <Text
+                                      numberOfLines={1}
+                                      style={[
+                                        styles.matrixAmount,
+                                        !joined && styles.matrixAmountEmpty,
+                                      ]}
+                                    >
+                                      {joined
+                                        ? formatMatrixAmount(amount)
+                                        : "—"}
+                                    </Text>
+                                  </View>
+                                );
+                              })}
+                            </View>
+                          ))}
+
+                          <View style={[styles.matrixRow, styles.matrixTotalRow]}>
+                            {participationMatrix.columnTotals.map(
+                              (total, index) => (
+                                <View
+                                  key={participationMatrix.participants[index].id}
+                                  style={[
+                                    styles.matrixCell,
+                                    styles.matrixPersonCell,
+                                  ]}
+                                >
+                                  <Text
+                                    numberOfLines={1}
+                                    style={styles.matrixTotalAmount}
+                                  >
+                                    {formatMatrixAmount(total)}
+                                  </Text>
+                                </View>
+                              ),
+                            )}
+                          </View>
+                        </View>
+                      </ScrollView>
+                    </View>
+                  </View>
+                )}
+
                 <View style={styles.expenseHeader}>
                   <Text style={styles.sectionTitle}>{t("split.expenses")}</Text>
                   <TouchableOpacity
@@ -979,6 +1181,9 @@ export default function SplitTab() {
                             {getParticipantName(expense.paidById)}
                             {"  ·  "}
                             {expense.date}
+                            {"  ·  "}
+                            {expense.shares.length}/{selectedTrip.participants.length}{" "}
+                            {t("split.participants").toLowerCase()}
                           </Text>
                         </View>
                         <View style={styles.expenseRight}>
@@ -1331,6 +1536,9 @@ export default function SplitTab() {
                               {getParticipantName(expense.paidById)}
                               {"  ·  "}
                               {expense.date}
+                              {"  ·  "}
+                              {t("split.sharedBy")}{" "}
+                              {getExpenseShareNames(expense)}
                             </Text>
                           </View>
                           <Text style={styles.sharePreviewAmount}>
@@ -1850,6 +2058,96 @@ const styles = StyleSheet.create({
   balanceAmount: { fontSize: 14, fontWeight: "700" },
   balanceCaption: { fontSize: 11, marginTop: 3, textAlign: "right" },
   mutedText: { color: "#78847F", paddingVertical: 16, fontSize: 14 },
+  participationHint: { color: "#78847F", fontSize: 12, marginTop: -4 },
+  matrixEmpty: { marginBottom: 22 },
+  matrixCard: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#D8E0DB",
+    overflow: "hidden",
+    marginBottom: 26,
+  },
+  matrixTable: { flexDirection: "row" },
+  matrixFrozenCol: {
+    width: 112,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    borderRightColor: "#D8E0DB",
+    backgroundColor: "#F7FAF8",
+  },
+  matrixRow: { flexDirection: "row" },
+  matrixCell: {
+    minHeight: 52,
+    justifyContent: "center",
+    paddingHorizontal: 8,
+    paddingVertical: 7,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E5EAE6",
+  },
+  matrixHeaderCell: {
+    minHeight: 56,
+    backgroundColor: "#EEF4F0",
+    borderBottomColor: "#D8E0DB",
+  },
+  matrixLabelCell: { paddingRight: 10 },
+  matrixPersonCell: {
+    width: 84,
+    alignItems: "center",
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: "#E5EAE6",
+  },
+  matrixJoinedCell: { backgroundColor: "#F3F9F1" },
+  matrixHeaderLabel: {
+    color: "#44514C",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  matrixExpenseTitle: {
+    color: "#25322D",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  matrixExpenseMeta: { color: "#78847F", fontSize: 10, marginTop: 2 },
+  matrixPersonAvatar: {
+    width: 20,
+    height: 20,
+    borderRadius: 7,
+    backgroundColor: AppTheme.greenSoft,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 3,
+  },
+  matrixPersonAvatarText: {
+    color: "#174A40",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  matrixPersonName: {
+    color: "#25322D",
+    fontSize: 10,
+    fontWeight: "600",
+    maxWidth: 72,
+    textAlign: "center",
+  },
+  matrixAmount: {
+    color: "#1F3F36",
+    fontSize: 10,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  matrixAmountEmpty: { color: "#B0BAB5", fontWeight: "500" },
+  matrixTotalRow: { backgroundColor: "#F3F6F4" },
+  matrixTotalLabel: {
+    color: "#25322D",
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  matrixTotalAmount: {
+    color: AppTheme.greenDark,
+    fontSize: 10,
+    fontWeight: "800",
+    textAlign: "center",
+  },
   expenseHeader: {
     flexDirection: "row",
     alignItems: "center",
