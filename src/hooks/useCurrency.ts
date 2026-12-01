@@ -105,7 +105,8 @@ export const useCurrencyFormat = () => {
 
   return useCallback(
     (value: number) => {
-      return `${value.toLocaleString(currency.locale)} ${currency.symbol}`;
+      const amount = Number.isFinite(value) ? value : 0;
+      return `${amount.toLocaleString(currency.locale)} ${currency.symbol}`;
     },
     [currency],
   );

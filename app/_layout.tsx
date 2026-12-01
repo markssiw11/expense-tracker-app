@@ -24,6 +24,7 @@ import {
 } from "@/src/redux/reducers/recurringExpenseSlice";
 import { store, useAppDispatch, useAppSelector } from "@/src/redux/store";
 import { rescheduleAllNotifications } from "@/src/services/notificationService";
+import { loadSplitTrips } from "@/src/services/splitExpenseService";
 
 // Initialize i18n
 import "@/src/i18n";
@@ -83,6 +84,14 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
         await dispatch(loadFamilyMembers()).unwrap();
       } catch (error) {
         console.error("Failed to load family members:", error);
+      }
+
+      // Migrate legacy split-trip payloads before any tab (including restored
+      // last-tab=split) mounts and reads AsyncStorage.
+      try {
+        await loadSplitTrips();
+      } catch (error) {
+        console.error("Failed to migrate split trips:", error);
       }
     };
 

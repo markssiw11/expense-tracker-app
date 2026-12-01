@@ -919,7 +919,7 @@ export default function SplitTab() {
                     <View key={participant.id} style={styles.personPill}>
                       <View style={styles.avatar}>
                         <Text style={styles.avatarText}>
-                          {participant.name.slice(0, 1).toUpperCase()}
+                          {(participant.name ?? "?").slice(0, 1).toUpperCase()}
                         </Text>
                       </View>
                       <Text numberOfLines={1} style={styles.personPillText}>
@@ -1047,7 +1047,9 @@ export default function SplitTab() {
                               >
                                 <View style={styles.matrixPersonAvatar}>
                                   <Text style={styles.matrixPersonAvatarText}>
-                                    {participant.name.slice(0, 1).toUpperCase()}
+                                    {(participant.name ?? "?")
+                                      .slice(0, 1)
+                                      .toUpperCase()}
                                   </Text>
                                 </View>
                                 <Text

@@ -80,11 +80,17 @@ export default function DashboardTab() {
   );
 
   const upcomingRecurring = useMemo(() => {
-    return rules
-      .filter((r) => r.enabled)
-      .map((r) => ({ rule: r, next: getNextOccurrence(r) }))
-      .sort((a, b) => a.next.getTime() - b.next.getTime())
-      .slice(0, 3);
+    try {
+      return rules
+        .filter((r) => r?.enabled)
+        .map((r) => ({ rule: r, next: getNextOccurrence(r) }))
+        .filter(({ next }) => !Number.isNaN(next.getTime()))
+        .sort((a, b) => a.next.getTime() - b.next.getTime())
+        .slice(0, 3);
+    } catch (error) {
+      console.error("Failed to compute upcoming recurring expenses:", error);
+      return [];
+    }
   }, [rules]);
 
   const activeBudget = monthlyStatus ?? weeklyStatus;

@@ -17,7 +17,7 @@ import { Event } from "../types/event.types";
  * 6. Invalid Data: Validates all date/time inputs before scheduling
  */
 
-// Configure notification handler to show notifications even when app is in foreground
+// Configure notification handler to show notifications even when app is in foreground.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,

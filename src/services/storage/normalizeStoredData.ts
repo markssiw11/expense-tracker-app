@@ -6,7 +6,12 @@ import {
   RecurrenceFrequency,
   RecurringExpense,
 } from "../../types/recurringExpense.types";
-import { FamilyMember } from "../../redux/reducers/familySlice";
+export interface StoredFamilyMember {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+}
 
 function asString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
@@ -222,8 +227,8 @@ export function normalizeRecurringExpenses(raw: unknown): RecurringExpense[] {
 
 export function normalizeFamilyMembers(
   raw: unknown,
-  fallback: FamilyMember[],
-): FamilyMember[] {
+  fallback: StoredFamilyMember[],
+): StoredFamilyMember[] {
   if (!Array.isArray(raw)) return fallback;
   const members = raw
     .map((item) => {
@@ -236,9 +241,9 @@ export function normalizeFamilyMembers(
         name: asString(member.name, id),
         icon: asString(member.icon, "people"),
         color: asString(member.color, "#9C27B0"),
-      } satisfies FamilyMember;
+      } satisfies StoredFamilyMember;
     })
-    .filter((member): member is FamilyMember => member !== null);
+    .filter((member): member is StoredFamilyMember => member !== null);
 
   return members.length > 0 ? members : fallback;
 }
