@@ -11,10 +11,12 @@ import { Provider } from "react-redux";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import AuthenticationProvider from "@/src/components/AuthenticationProvider";
+import ErrorBoundary from "@/src/components/ErrorBoundary";
 import { useCurrency } from "@/src/hooks/useCurrency";
 import { loadEvents, updateEvent } from "@/src/redux/reducers/eventSlice";
 import { loadExpenses } from "@/src/redux/reducers/expenseSlice";
 import { loadIncomes } from "@/src/redux/reducers/incomeSlice";
+import { loadNotes } from "@/src/redux/reducers/noteSlice";
 import {
   loadRecurringExpenses,
   processRecurringExpenses,
@@ -69,6 +71,12 @@ function AppInitializer({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.error("Failed to load incomes:", error);
       }
+
+      try {
+        await dispatch(loadNotes()).unwrap();
+      } catch (error) {
+        console.error("Failed to load notes:", error);
+      }
     };
 
     initializeApp();
@@ -122,6 +130,7 @@ export default function RootLayout() {
 
   return (
     <Provider store={store}>
+      <ErrorBoundary>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
         <AuthenticationProvider>
           <AppInitializer>
@@ -203,11 +212,16 @@ export default function RootLayout() {
                 name="settings/backup"
                 options={{ headerShown: false }}
               />
+              <Stack.Screen
+                name="random-picker"
+                options={{ headerShown: false }}
+              />
             </Stack>
             <StatusBar style="auto" />
           </AppInitializer>
         </AuthenticationProvider>
       </ThemeProvider>
+      </ErrorBoundary>
     </Provider>
   );
 }

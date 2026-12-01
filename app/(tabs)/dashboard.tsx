@@ -62,11 +62,11 @@ export default function DashboardTab() {
   const netBalance = totalIncome - totalExpense;
   const monthExpenses = useMemo(
     () =>
-      filterExpensesByMonth(expenses, month).sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.createdAt.localeCompare(a.createdAt),
-      ),
+      filterExpensesByMonth(expenses, month).sort((a, b) => {
+        const byDate = (b.date ?? "").localeCompare(a.date ?? "");
+        if (byDate !== 0) return byDate;
+        return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+      }),
     [expenses, month],
   );
   const recentExpenses = monthExpenses.slice(0, 3);

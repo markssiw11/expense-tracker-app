@@ -24,6 +24,31 @@ export function createEqualShares(
   }));
 }
 
+function normalizeExpense(expense: SplitExpense): SplitExpense {
+  return {
+    ...expense,
+    amount: Number.isFinite(expense.amount) ? expense.amount : 0,
+    shares: Array.isArray(expense.shares)
+      ? expense.shares.filter(
+          (share) =>
+            share &&
+            typeof share.participantId === "string" &&
+            Number.isFinite(share.amount),
+        )
+      : [],
+  };
+}
+
+function normalizeTrip(trip: SplitTrip): SplitTrip {
+  return {
+    ...trip,
+    participants: Array.isArray(trip.participants) ? trip.participants : [],
+    expenses: Array.isArray(trip.expenses)
+      ? trip.expenses.map(normalizeExpense)
+      : [],
+  };
+}
+
 export function calculateSplitBalances(
   participants: SplitParticipant[],
   expenses: SplitExpense[],
@@ -39,7 +64,7 @@ export function calculateSplitBalances(
     const payer = balances.get(expense.paidById);
     if (payer) payer.paid += expense.amount;
 
-    for (const share of expense.shares) {
+    for (const share of expense.shares ?? []) {
       const participant = balances.get(share.participantId);
       if (participant) participant.share += share.amount;
     }
@@ -63,7 +88,7 @@ export function buildPersonalSplitExpenses(trips: SplitTrip[]): Expense[] {
     if (!participant) return [];
 
     return trip.expenses.flatMap((expense) => {
-      const share = expense.shares.find(
+      const share = (expense.shares ?? []).find(
         (item) => item.participantId === participant.id,
       );
       if (!share || share.amount <= 0) return [];
@@ -88,8 +113,13 @@ export function buildPersonalSplitExpenses(trips: SplitTrip[]): Expense[] {
 export async function loadSplitTrips(): Promise<SplitTrip[]> {
   const stored = await AsyncStorage.getItem(STORAGE_KEY);
   if (!stored) return [];
-  const trips: unknown = JSON.parse(stored);
-  return Array.isArray(trips) ? (trips as SplitTrip[]) : [];
+  try {
+    const trips: unknown = JSON.parse(stored);
+    if (!Array.isArray(trips)) return [];
+    return (trips as SplitTrip[]).map(normalizeTrip);
+  } catch {
+    return [];
+  }
 }
 
 export async function saveSplitTrips(trips: SplitTrip[]): Promise<void> {
